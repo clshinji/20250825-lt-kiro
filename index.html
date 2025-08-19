@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kiroの仕様駆動開発とAIコーディング</title>
+  <style>
+    :root { 
+      /* Legacy variables (保持) */
+      --fg:#111; --muted:#666; --line:#eee; 
+      
+      /* Modern Design System - カラーパレット */
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --primary-light: #8b5cf6;
+      --secondary: #64748b;
+      --secondary-light: #94a3b8;
+      --background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --surface: rgba(255, 255, 255, 0.95);
+      --surface-elevated: rgba(255, 255, 255, 0.98);
+      --text-primary: #1e293b;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: rgba(255, 255, 255, 0.2);
+      --border-light: rgba(255, 255, 255, 0.1);
+      --accent: #06b6d4;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      
+      /* グラデーション */
+      --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --gradient-secondary: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      --gradient-accent: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      --gradient-text: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      
+      /* タイポグラフィ */
+      --font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+      --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+      --font-mono: ui-monospace, 'SFMono-Regular', 'Menlo', 'Monaco', 'Cascadia Code', monospace;
+      
+      /* フォントサイズ */
+      --text-xs: 0.75rem;    /* 12px */
+      --text-sm: 0.875rem;   /* 14px */
+      --text-base: 1rem;     /* 16px */
+      --text-lg: 1.125rem;   /* 18px */
+      --text-xl: 1.25rem;    /* 20px */
+      --text-2xl: 1.5rem;    /* 24px */
+      --text-3xl: 1.875rem;  /* 30px */
+      --text-4xl: 2.25rem;   /* 36px */
+      --text-5xl: 3rem;      /* 48px */
+      --text-6xl: 3.75rem;   /* 60px */
+      
+      /* 行間 */
+      --leading-tight: 1.25;
+      --leading-normal: 1.5;
+      --leading-relaxed: 1.625;
+      
+      /* スペーシング */
+      --space-1: 0.25rem;    /* 4px */
+      --space-2: 0.5rem;     /* 8px */
+      --space-3: 0.75rem;    /* 12px */
+      --space-4: 1rem;       /* 16px */
+      --space-5: 1.25rem;    /* 20px */
+      --space-6: 1.5rem;     /* 24px */
+      --space-8: 2rem;       /* 32px */
+      --space-10: 2.5rem;    /* 40px */
+      --space-12: 3rem;      /* 48px */
+      --space-16: 4rem;      /* 64px */
+      --space-20: 5rem;      /* 80px */
+      --space-24: 6rem;      /* 96px */
+      
+      /* シャドウ */
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+      --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+      --shadow-glow: 0 0 20px rgba(102, 126, 234, 0.4);
+      --shadow-card: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      
+      /* ボーダーラディウス */
+      --radius-sm: 0.125rem;  /* 2px */
+      --radius-md: 0.375rem;  /* 6px */
+      --radius-lg: 0.5rem;    /* 8px */
+      --radius-xl: 0.75rem;   /* 12px */
+      --radius-2xl: 1rem;     /* 16px */
+      --radius-full: 9999px;
+      
+      /* トランジション */
+      --transition-fast: 150ms ease-in-out;
+      --transition-normal: 300ms ease-in-out;
+      --transition-slow: 500ms ease-in-out;
+    }
+    * { box-sizing: border-box; }
+    body { 
+      font-family: var(--font-body); 
+      color: var(--text-primary); 
+      background: var(--background);
+      margin: 0; 
+      line-height: var(--leading-normal);
+      font-size: var(--text-base);
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    header { 
+      padding: var(--space-4) var(--space-12); 
+      border-bottom: 1px solid var(--border); 
+      position: fixed; 
+      top: 0; 
+      left: 0;
+      right: 0;
+      background: var(--surface-elevated); 
+      backdrop-filter: blur(20px);
+      display: flex; 
+      gap: var(--space-4); 
+      align-items: center; 
+      justify-content: space-between;
+      z-index: 100;
+      box-shadow: var(--shadow-md);
+    }
+    header h1 { font-size: var(--text-lg); margin:0; font-weight:600; }
+    header .meta { font-size: var(--text-sm); color:var(--text-muted); white-space:nowrap; }
+    main { 
+      display: block; 
+      position: relative;
+      min-height: 100vh;
+      padding-top: 80px; /* ヘッダー分のスペース */
+    }
+    
+    /* スライド表示システム - モダンカード型デザイン */
+    section { 
+      display: none;
+      opacity: 0;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90%;
+      max-width: 1000px;
+      min-height: 70vh;
+      padding: var(--space-16);
+      background: var(--surface);
+      border-radius: var(--radius-2xl);
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      transition: all var(--transition-normal);
+    }
+    
+    /* アクティブなスライドのみ表示 */
+    section.active {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    
+    /* スライドのホバー効果 */
+    section.active:hover {
+      box-shadow: var(--shadow-glow), var(--shadow-card);
+      transform: translate(-50%, -50%) scale(1.02);
+    }
+    h1, h2 { 
+      margin: 0 0 var(--space-6); 
+      line-height: var(--leading-tight);
+      font-weight: 700;
+      background: var(--gradient-text);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    h1 { 
+      font-size: var(--text-5xl);
+      text-align: center;
+      margin-bottom: var(--space-8);
+    }
+    h2 { 
+      font-size: var(--text-4xl);
+      text-align: center;
+      margin-bottom: var(--space-8);
+    }
+    .dur { 
+      color: var(--text-muted); 
+      font-size: var(--text-sm); 
+      margin: 0 0 var(--space-6);
+      text-align: center;
+      font-weight: 500;
+      padding: var(--space-2) var(--space-4);
+      background: rgba(102, 126, 234, 0.1);
+      border-radius: var(--radius-lg);
+      display: inline-block;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    p { 
+      margin: var(--space-4) 0; 
+      font-size: var(--text-lg);
+      line-height: var(--leading-relaxed);
+      text-align: center;
+    }
+    ul { 
+      margin: var(--space-6) 0; 
+      padding-left: 0;
+      list-style: none;
+      line-height: var(--leading-relaxed);
+    }
+    li { 
+      margin: var(--space-4) 0;
+      font-size: var(--text-lg);
+      padding: var(--space-3) var(--space-6);
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: var(--radius-lg);
+      border-left: 4px solid var(--primary);
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      transition: all var(--transition-fast);
+    }
+    li:hover {
+      transform: translateX(var(--space-2));
+      box-shadow: var(--shadow-md);
+    }
+    li::before {
+      content: "✨";
+      margin-right: var(--space-3);
+      font-size: var(--text-base);
+    }
+    code { 
+      padding: var(--space-1) var(--space-3); 
+      background: var(--gradient-accent);
+      color: white;
+      border-radius: var(--radius-md); 
+      font-family: var(--font-mono); 
+      font-size: var(--text-sm);
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+    .muted { 
+      color: var(--text-muted); 
+      font-size: var(--text-lg);
+      text-align: center;
+    }
+    .foot { 
+      color: var(--text-muted); 
+      font-size: var(--text-sm); 
+      margin-top: var(--space-8);
+      text-align: center;
+      padding: var(--space-4);
+      background: rgba(255, 255, 255, 0.5);
+      border-radius: var(--radius-lg);
+    }
+    details.notes { 
+      margin-top: var(--space-8); 
+      padding: var(--space-4);
+      background: rgba(16, 185, 129, 0.1);
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+    details.notes > summary { 
+      cursor: pointer; 
+      color: var(--success); 
+      font-weight: 600;
+      font-size: var(--text-sm);
+      padding: var(--space-2);
+      border-radius: var(--radius-md);
+      transition: all var(--transition-fast);
+    }
+    details.notes > summary:hover {
+      background: rgba(16, 185, 129, 0.1);
+    }
+    figure.diagram { 
+      margin: var(--space-8) 0; 
+      padding: var(--space-6);
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+    }
+    figure.diagram svg text { 
+      font-size: var(--text-sm); 
+      fill: var(--text-primary);
+      font-weight: 500;
+    }
+    
+    /* ヘルプオーバーレイ */
+    #kbd-help {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    #kbd-help[hidden] {
+      display: none;
+    }
+    
+    .help-backdrop {
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(20px);
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-5);
+    }
+    
+    .help-content {
+      background: var(--surface-elevated);
+      padding: var(--space-8);
+      border-radius: var(--radius-2xl);
+      max-width: 600px;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(20px);
+    }
+    
+    .help-content h2 {
+      margin: 0 0 var(--space-6);
+      font-size: var(--text-2xl);
+      text-align: center;
+      background: var(--gradient-text);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: 700;
+    }
+    
+    .help-section {
+      margin-bottom: var(--space-6);
+    }
+    
+    .help-section h3 {
+      margin: 0 0 var(--space-3);
+      font-size: var(--text-lg);
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+    
+    .help-content ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    
+    .help-content li {
+      margin: 8px 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    
+    kbd {
+      background: var(--gradient-primary);
+      color: white;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: var(--space-2) var(--space-3);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      min-width: 2rem;
+      text-align: center;
+      display: inline-block;
+    }
+    
+    .help-footer {
+      margin: 24px 0 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    
+    /* アクセシビリティ */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    
+    /* 印刷・PDF出力対応 */
+    @media print { 
+      /* スライド表示システムを印刷用に調整 */
+      main > section {
+        display: block !important;
+        opacity: 1 !important;
+        position: static !important;
+        transform: none !important;
+        left: auto !important;
+        page-break-after: always; 
+        page-break-inside: avoid;
+        padding: 40px 32px;
+        border-bottom: none;
+        min-height: auto;
+        max-width: none;
+        margin: 0;
+      }
+      
+      /* 最後のスライドは改ページしない */
+      main > section:last-child {
+        page-break-after: auto;
+      } 
+      
+      /* ヘッダーを通常位置に */
+      header { 
+        position: static; 
+        page-break-after: avoid;
+        padding: 24px 32px 16px;
+        border-bottom: 1px solid var(--line);
+        background: white !important;
+        backdrop-filter: none;
+        box-shadow: none;
+      } 
+      
+      /* インタラクティブ要素を非表示 */
+      #kbd-help { display: none !important; }
+      #slide-announcer { display: none !important; }
+      
+      /* スピーカーノートを非表示 */
+      details.notes { display: none !important; }
+      
+      /* 印刷用レイアウト調整 */
+      body { 
+        font-size: 12pt; 
+        line-height: 1.4;
+        color: #000;
+        background: white !important;
+      }
+      
+      main {
+        padding-top: 0 !important;
+      }
+      
+      h1 { 
+        font-size: 24pt; 
+        margin-bottom: 12pt;
+        page-break-after: avoid;
+      }
+      
+      h2 { 
+        font-size: 18pt; 
+        margin-bottom: 8pt;
+        page-break-after: avoid;
+      }
+      
+      .dur { 
+        font-size: 10pt; 
+        margin-bottom: 8pt;
+      }
+      
+      p, li { 
+        font-size: 12pt;
+        line-height: 1.4;
+      }
+      
+      ul { 
+        margin: 8pt 0 0 16pt; 
+      }
+      
+      li { 
+        margin: 4pt 0; 
+      }
+      
+      code { 
+        font-size: 10pt;
+        padding: 1pt 3pt;
+        border: 1pt solid #ccc;
+      }
+      
+      /* 図表の印刷対応 */
+      figure.diagram { 
+        margin: 12pt 0;
+        page-break-inside: avoid;
+      }
+      
+      figure.diagram svg { 
+        max-width: 100%;
+        height: auto;
+      }
+      
+      /* 最後のセクションは改ページしない */
+      section:last-child { 
+        page-break-after: auto; 
+      }
+      
+      /* 色の調整（印刷時は黒に） */
+      .muted { color: #666 !important; }
+      strong { color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Kiroの仕様駆動開発 × AIコーディング（10分LT）</h1>
+    <div class="meta">ながやま / 2025年8月25日</div>
+  </header>
+  <main>
+    <!-- S0 タイトル -->
+    <section id="s0" class="active">
+      <h1>Kiroの仕様駆動開発から見えてきたAIコーディングとの正しい付き合い方</h1>
+      <div class="dur">⏱️ 0:30</div>
+      <p class="muted">副題：プロンプト力より <strong>コンテキスト力</strong></p>
+      <p class="muted">登壇者：ながやま　｜　2025年8月25日</p>
+      <details class="notes"><summary>Speaker Notes</summary>
+        今日の結論：AIに"行間"は読ませない。読むのは仕様。
+      </details>
+    </section>
+
+    <!-- S1 なぜ今コンテキスト -->
+    <section id="s1">
+      <h2>なぜ今「コンテキストエンジニアリング」？</h2>
+      <div class="dur">⏱️ 1:00</div>
+      <ul>
+        <li>プロンプト → <strong>コンテキスト</strong>へ重心移動</li>
+        <li>再現性・保守性は <strong>仕様の粒度</strong> で決まる</li>
+        <li>仕様はチーム資産化できる</li>
+      </ul>
+      <details class="notes"><summary>Speaker Notes</summary>
+        同じモデル・同じ開発者でも、仕様の出し方で結果が大きく変わる。
+      </details>
+    </section>
+
+    <!-- S2 Kiro概要 -->
+    <section id="s2">
+      <h2>Kiro概要</h2>
+      <div class="dur">⏱️ 0:45</div>
+      <ul>
+        <li><strong>Spec-First</strong>で 仕様→実装→検証 を一気通貫</li>
+        <li>仕様（テキスト）を <strong>一次成果物</strong> として扱う</li>
+        <li>タスク分割・受入条件・差分指示が前提</li>
+      </ul>
+      <details class="notes"><summary>Speaker Notes</summary>
+        Kiroは"仕様"を中心にAIと協働する作法を持つ。
+      </details>
+    </section>
+
+    <!-- S3 仕様駆動の勘所 -->
+    <section id="s3">
+      <h2>仕様駆動（Spec-First）の勘所</h2>
+      <div class="dur">⏱️ 1:15</div>
+      <ul>
+        <li>先に書く：<strong>Intent/価値</strong>、<strong>機能/非機能</strong>、<strong>制約</strong>、<strong>IF</strong>、<strong>受入条件</strong>、<strong>非目標</strong></li>
+        <li>行間の排除＝<strong>曖昧語を禁止</strong>（例："適切に"、"高速に"）</li>
+        <li>受入条件は<strong>数値と例</strong>で固定</li>
+      </ul>
+      <details class="notes"><summary>Speaker Notes</summary>
+        曖昧さを潰すほど、AIの初回収束率が上がる。
+      </details>
+    </section>
+
+    <!-- S4 ベストミックス -->
+    <section id="s4">
+      <h2>Vibe × ウォーターフォールのベストミックス</h2>
+      <div class="dur">⏱️ 1:30</div>
+      <ul>
+        <li>短い <strong>ウォーターフォール（Spec Gate）</strong> × 速い <strong>アジャイル反復</strong></li>
+        <li>1サイクル：Spec更新 → 生成 → 検証 → 差分指示</li>
+        <li>常に<strong>差分＋根拠</strong>でアップデート</li>
+      </ul>
+      <details class="notes"><summary>Speaker Notes</summary>
+        "長い要件定義"ではなく<strong>短い要件定義を高速で回す</strong>。
+      </details>
+    </section>
+
+    <!-- S5 ミニケース -->
+    <section id="s5">
+      <h2>ミニケース：CSVインポート</h2>
+      <div class="dur">⏱️ 1:30</div>
+      <ul>
+        <li><em>Before</em>：「CSV取り込んでDBに入れて」→ 仕様漏れ・手戻り</li>
+        <li><em>After</em>：入力：UTF-8/1万行/ヘッダあり／性能：<strong>5分以内</strong></li>
+        <li>重複：<strong>スキップ＋<code>skipped.csv</code>出力</strong>／失敗：<strong>JSONで件数と理由</strong></li>
+        <li><strong>効果</strong>：初回で実用、以降は差分で最適化</li>
+      </ul>
+      <figure class="diagram" aria-label="Before/After 図">
+        <svg viewBox="0 0 960 260" width="100%" height="260" role="img" aria-label="VibeからSpec-Firstへの変化">
+          <!-- 左：Before -->
+          <rect x="40" y="30" width="360" height="180" rx="14" ry="14" fill="#fff5f5" stroke="#f4b4b4" />
+          <text x="60" y="60" font-weight="700">Before：Vibe（場当たり）</text>
+          <circle cx="70" cy="90" r="4" fill="#e66" /><text x="85" y="94">単発指示（「CSV入れて」）</text>
+          <circle cx="70" cy="120" r="4" fill="#e66" /><text x="85" y="124">仕様漏れ（エンコーディング/重複）</text>
+          <circle cx="70" cy="150" r="4" fill="#e66" /><text x="85" y="154">手戻り多・再生成の繰り返し</text>
+
+          <!-- 矢印 -->
+          <defs>
+            <marker id="arrow" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L0,6 L6,3 z" fill="#55a" />
+            </marker>
+          </defs>
+          <line x1="420" y1="120" x2="540" y2="120" stroke="#55a" stroke-width="3" marker-end="url(#arrow)" />
+          <text x="458" y="105" class="muted">Spec Gate</text>
+
+          <!-- 右：After -->
+          <rect x="560" y="30" width="360" height="180" rx="14" ry="14" fill="#f5fff5" stroke="#b4e4b4" />
+          <text x="580" y="60" font-weight="700">After：Spec-First（短ウォーターフォール×速アジャイル）</text>
+          <circle cx="590" cy="90" r="4" fill="#2a2" /><text x="605" y="94">Context Pack（Intent/IF/NFR/非目標）</text>
+          <circle cx="590" cy="120" r="4" fill="#2a2" /><text x="605" y="124">受入条件：数値＋例（1万行→5分以内）</text>
+          <circle cx="590" cy="150" r="4" fill="#2a2" /><text x="605" y="154">差分指示で反復（変更点だけ伝える）</text>
+        </svg>
+      </figure>
+      <details class="notes"><summary>Speaker Notes</summary>
+        受入条件があるだけでレビューがYes/Noに変わる。
+      </details>
+    </section>
+
+    <!-- S6 アンチパターン -->
+    <section id="s6">
+      <h2>アンチパターン</h2>
+      <div class="dur">⏱️ 1:00</div>
+      <ul>
+        <li>「最初からコード書いて」</li>
+        <li>「行間を読め」</li>
+        <li>ロング単発プロンプト（履歴・構造なし）</li>
+        <li>受入条件なし／非機能・<strong>非目標</strong>なし</li>
+      </ul>
+      <details class="notes"><summary>Speaker Notes</summary>
+        忖度に頼る設計はAI時代の生産性ボトルネック。
+      </details>
+    </section>
+
+    <!-- S7 テンプレ案内 -->
+    <section id="s7">
+      <h2>使い回せるテンプレ（Context Pack）</h2>
+      <div class="dur">⏱️ 1:00</div>
+      <ul>
+        <li><strong>Context Pack</strong>（Intent / IF / 受入条件 / 非機能 / 非目標 / 差分）</li>
+        <li><strong>チェックリスト</strong>：Intent/IF/受入条件/非機能/非目標/差分</li>
+      </ul>
+      <p class="foot">※ 詳細テンプレは本ドキュメントのB章（Markdown）を参照。今日から<strong>1枚</strong>作れば効果が出る。</p>
+      <details class="notes"><summary>Speaker Notes</summary>
+        今日から1枚作るだけでもチームの再現性が上がる。
+      </details>
+    </section>
+
+    <!-- S8 まとめ/CTA -->
+    <section id="s8">
+      <h2>まとめ & 次アクション</h2>
+      <div class="dur">⏱️ 0:30</div>
+      <ul>
+        <li>要点：<strong>仕様が王</strong> ／ 短ウォーターフォール × 速アジャイル ／ 差分駆動</li>
+        <li>次アクション：次のタスクで<strong>Context Packを1枚</strong>作る</li>
+      </ul>
+      <p class="foot">スライド・テンプレは配布可。KiroでHTML化して実戦投入。／ ご清聴ありがとうございました</p>
+    </section>
+  </main>
+
+  <!-- ヘルプオーバーレイ -->
+  <div id="kbd-help" hidden>
+    <div class="help-backdrop">
+      <div class="help-content">
+        <h2>キーボードショートカット</h2>
+        <div class="help-section">
+          <h3>ナビゲーション</h3>
+          <ul>
+            <li><kbd>→</kbd> <kbd>PageDown</kbd> <kbd>Space</kbd> <kbd>J</kbd> <kbd>L</kbd> - 次のスライド</li>
+            <li><kbd>←</kbd> <kbd>PageUp</kbd> <kbd>Shift+Space</kbd> <kbd>K</kbd> <kbd>H</kbd> - 前のスライド</li>
+            <li><kbd>Home</kbd> - 最初のスライド</li>
+            <li><kbd>End</kbd> - 最後のスライド</li>
+          </ul>
+        </div>
+        <div class="help-section">
+          <h3>その他</h3>
+          <ul>
+            <li><kbd>?</kbd> - このヘルプを表示</li>
+            <li><kbd>Esc</kbd> - ヘルプを閉じる</li>
+          </ul>
+        </div>
+        <p class="help-footer">ヘルプを閉じるには <kbd>Esc</kbd> キーを押してください</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- アクセシビリティ用ライブリージョン -->
+  <div id="slide-announcer" aria-live="polite" class="sr-only"></div>
+
+  <script>
+(()=>{
+'use strict';
+
+// 状態管理
+const state = {
+  currentIndex: 0,
+  totalSlides: 0,
+  isTransitioning: false,
+  helpVisible: false,
+  lastTransitionTime: 0
+};
+
+// DOM要素
+let slides = [];
+let helpOverlay = null;
+let announcer = null;
+
+// TransitionManager - フェードトランジション制御
+const TransitionManager = {
+  transitionDuration: 300,
+  
+  async transition(fromSlide, toSlide) {
+    if (state.isTransitioning) return false;
+    
+    state.isTransitioning = true;
+    
+    // フェードアウト
+    if (fromSlide) {
+      fromSlide.style.opacity = '0';
+      await this.wait(this.transitionDuration / 2);
+      fromSlide.classList.remove('active');
+    }
+    
+    // フェードイン
+    if (toSlide) {
+      toSlide.classList.add('active');
+      toSlide.style.opacity = '0';
+      await this.wait(50); // DOM更新を待つ
+      toSlide.style.opacity = '1';
+      await this.wait(this.transitionDuration / 2);
+    }
+    
+    state.isTransitioning = false;
+    return true;
+  },
+  
+  wait(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+};
+
+// SlideNavigator - スライド移動制御
+const SlideNavigator = {
+  async goToSlide(index, updateHistory = true) {
+    if (typeof index !== 'number' || isNaN(index)) return false;
+    
+    const clampedIndex = Math.max(0, Math.min(index, slides.length - 1));
+    if (clampedIndex === state.currentIndex) return true;
+    
+    const fromSlide = slides[state.currentIndex];
+    const toSlide = slides[clampedIndex];
+    
+    if (!toSlide) return false;
+    
+    // トランジション実行
+    const success = await TransitionManager.transition(fromSlide, toSlide);
+    if (!success) return false;
+    
+    // 状態更新
+    state.currentIndex = clampedIndex;
+    
+    // URL更新
+    if (updateHistory && toSlide.id) {
+      history.replaceState(null, '', location.pathname + location.search + '#' + toSlide.id);
+    }
+    
+    // アクセシビリティ更新
+    AccessibilityManager.updateAriaCurrent(toSlide);
+    AccessibilityManager.announceSlideChange(clampedIndex + 1, state.totalSlides);
+    
+    return true;
+  },
+  
+  goNext() {
+    return this.goToSlide(state.currentIndex + 1);
+  },
+  
+  goPrevious() {
+    return this.goToSlide(state.currentIndex - 1);
+  },
+  
+  goFirst() {
+    return this.goToSlide(0);
+  },
+  
+  goLast() {
+    return this.goToSlide(slides.length - 1);
+  }
+};
+
+// AccessibilityManager - アクセシビリティ管理
+const AccessibilityManager = {
+  updateAriaCurrent(currentSlide) {
+    slides.forEach(slide => slide.removeAttribute('aria-current'));
+    if (currentSlide) {
+      currentSlide.setAttribute('aria-current', 'page');
+    }
+  },
+  
+  announceSlideChange(current, total) {
+    if (announcer) {
+      announcer.textContent = `${current}/${total}枚目`;
+    }
+  }
+};
+
+// HelpOverlay - ヘルプ表示管理
+const HelpOverlay = {
+  show() {
+    if (helpOverlay && !state.helpVisible) {
+      state.helpVisible = true;
+      helpOverlay.hidden = false;
+    }
+  },
+  
+  hide() {
+    if (helpOverlay && state.helpVisible) {
+      state.helpVisible = false;
+      helpOverlay.hidden = true;
+    }
+  }
+};
+
+// キーボードイベントハンドラー
+function handleKeyboard(event) {
+  const target = event.target;
+  
+  // 入力フィールドでは無視
+  if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.contentEditable === 'true') {
+    return;
+  }
+  
+  // ヘルプ表示中は特定のキーのみ処理
+  if (state.helpVisible && event.key !== '?' && event.key !== 'Escape') {
+    return;
+  }
+  
+  // スロットリング（100ms）
+  const now = Date.now();
+  if (now - state.lastTransitionTime < 100 || state.isTransitioning) {
+    return;
+  }
+  state.lastTransitionTime = now;
+  
+  // Shift+Space の特別処理
+  if (event.key === ' ' && event.shiftKey) {
+    event.preventDefault();
+    SlideNavigator.goPrevious();
+    return;
+  }
+  
+  // キーマッピング
+  switch (event.key) {
+    case 'ArrowRight':
+    case 'PageDown':
+    case ' ':
+    case 'j':
+    case 'J':
+    case 'l':
+    case 'L':
+      event.preventDefault();
+      SlideNavigator.goNext();
+      break;
+      
+    case 'ArrowLeft':
+    case 'PageUp':
+    case 'k':
+    case 'K':
+    case 'h':
+    case 'H':
+      event.preventDefault();
+      SlideNavigator.goPrevious();
+      break;
+      
+    case 'Home':
+      event.preventDefault();
+      SlideNavigator.goFirst();
+      break;
+      
+    case 'End':
+      event.preventDefault();
+      SlideNavigator.goLast();
+      break;
+      
+    case '?':
+      event.preventDefault();
+      HelpOverlay.show();
+      break;
+      
+    case 'Escape':
+      event.preventDefault();
+      HelpOverlay.hide();
+      break;
+  }
+}
+
+// 初期化
+function init() {
+  // DOM要素取得
+  slides = [...document.querySelectorAll('main > section')];
+  helpOverlay = document.getElementById('kbd-help');
+  announcer = document.getElementById('slide-announcer');
+  
+  if (!slides.length || !helpOverlay || !announcer) {
+    console.warn('Required DOM elements not found');
+    return;
+  }
+  
+  state.totalSlides = slides.length;
+  
+  // 初期スライド決定
+  const hash = location.hash.slice(1);
+  let initialIndex = 0;
+  
+  if (hash.startsWith('s') && hash.length >= 2) {
+    const hashIndex = parseInt(hash.slice(1), 10);
+    if (!isNaN(hashIndex) && hashIndex >= 0 && hashIndex < slides.length) {
+      initialIndex = hashIndex;
+    }
+  }
+  
+  // 初期表示設定
+  if (initialIndex > 0) {
+    // ハッシュで指定されたスライドを表示
+    slides.forEach(slide => slide.classList.remove('active'));
+    slides[initialIndex].classList.add('active');
+    state.currentIndex = initialIndex;
+  }
+  
+  // アクセシビリティ初期化
+  AccessibilityManager.updateAriaCurrent(slides[state.currentIndex]);
+  AccessibilityManager.announceSlideChange(state.currentIndex + 1, state.totalSlides);
+  
+  // イベントリスナー登録
+  document.addEventListener('keydown', handleKeyboard);
+}
+
+// グローバル公開（デバッグ用）
+window.slideSystem = { state, SlideNavigator, TransitionManager };
+
+// 初期化実行
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+
+})();
+  </script>
+</body>
+</html>
